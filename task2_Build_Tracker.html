@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Volopay outreach tracker</title>
+<meta name="claude:search" content="A CRM-style outreach tracker for funded Indian companies, with a sidebar, a dense accounts table, status pills and a pipeline bar. Clicking a company opens a record drawer with the trigger, finance person, source and a drafted message to copy. Follow-ups fall due five days after sending. Also called a sales pipeline, prospect list or CRM.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a CRM a growth rep lives in all day
+   IDEA a real CRM workspace: sidebar, saved views, dense record grid, record drawer
+   PICTURE the accounts grid itself, with a stacked pipeline bar over it
+   COLOUR white ground, near-black ink, hairline greys, status hues (grey, blue, amber, green, red) only on pills
+   TYPE Inter 400/500/600 at 13 to 14px, title 22px
+   LAYOUT laptop: 232px sidebar + main grid, drawer slides over the right; phone: top bar, records as cards */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111113);--side:light-dark(#fafafa,#18181b);--ink:light-dark(#18181b,#ececef);--mute:light-dark(#71717a,#a1a1aa);--line:light-dark(#ececef,#27272a);--hov:light-dark(#f4f4f5,#1f1f23);--sel:light-dark(#eef2ff,#1e2235);--pri:light-dark(#18181b,#ececef);--prit:light-dark(#ffffff,#18181b);--or:#ea580c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+button{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100%}
+aside{background:var(--side);border-right:1px solid var(--line);padding:14px 10px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:2px}
+.ws{display:flex;align-items:center;gap:10px;padding:6px 8px 14px}
+.logo{width:26px;height:26px;border-radius:7px;background:var(--pri);color:var(--prit);display:grid;place-items:center;font-weight:600;font-size:13px}
+.ws b{font-weight:600;font-size:14px;display:block}.ws span{font-size:13px;color:var(--mute)}
+.nav{display:flex;align-items:center;gap:9px;padding:7px 8px;border-radius:7px;text-decoration:none;color:var(--ink);font-weight:500}
+.nav:hover{background:var(--hov)}.nav.on{background:var(--hov)}
+.nav svg{width:16px;height:16px;stroke:var(--mute);fill:none;stroke-width:1.7}
+.nav em{margin-left:auto;font-style:normal;color:var(--mute);font-size:13px}
+.sh{font-size:13px;color:var(--mute);padding:16px 8px 6px}
+.foot{margin-top:auto;font-size:13px;color:var(--mute);padding:8px;line-height:1.4}
+main{min-width:0}
+.hd{display:flex;align-items:center;gap:10px;padding:14px 24px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.hd h1{font-size:22px;font-weight:600;letter-spacing:-.01em;margin:0}
+.count{font-size:13px;color:var(--mute);background:var(--hov);border-radius:6px;padding:2px 7px}
+.sp{flex:1}
+.b{border:1px solid var(--line);background:var(--bg);border-radius:7px;padding:6px 11px;min-height:34px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.b:hover{background:var(--hov)}
+.b.p{background:var(--pri);color:var(--prit);border-color:var(--pri)}
+.b.p:hover{opacity:.88}
+:focus-visible{outline:2px solid #6366f1;outline-offset:2px}
+.tabs{display:flex;gap:2px;padding:0 24px;border-bottom:1px solid var(--line);overflow-x:auto}
+.tab{border:0;background:none;padding:10px 10px;cursor:pointer;color:var(--mute);font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
+.tab i{font-style:normal;font-size:13px;margin-left:5px;color:var(--mute)}
+.tools{display:flex;gap:8px;align-items:center;padding:10px 24px;flex-wrap:wrap}
+.search{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:7px;padding:0 10px;min-height:34px;width:min(280px,100%)}
+.search input{border:0;outline:0;background:transparent;color:var(--ink);font:14px Inter,sans-serif;width:100%;min-height:32px}
+.pipe{padding:4px 24px 14px}
+.seg{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--hov)}
+.seg i{display:block;height:100%}
+.leg{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px;font-size:13px;color:var(--mute)}
+.leg span{display:inline-flex;align-items:center;gap:6px}
+.leg b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.grid{overflow-x:auto;border-top:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;min-width:980px}
+th{position:sticky;top:0;background:var(--bg);font-size:13px;font-weight:500;color:var(--mute);text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);white-space:nowrap}
+td{padding:9px 12px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);vertical-align:middle;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px}
+th:last-child,td:last-child{border-right:0}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:var(--hov)}
+tbody tr.sel td{background:var(--sel)}
+td.n{color:var(--mute);font-variant-numeric:tabular-nums;width:36px;text-align:right}
+.cn{display:flex;align-items:center;gap:9px;font-weight:500}
+.fav{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:12px;font-weight:600;color:#fff;flex:none}
+.per{display:flex;align-items:center;gap:8px}
+.ava{width:22px;height:22px;border-radius:50%;background:var(--hov);border:1px solid var(--line);display:grid;place-items:center;font-size:11px;font-weight:600;flex:none}
+.tc{color:var(--mute);font-size:13px}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:6px;padding:2px 8px;font-size:13px;font-weight:500;border:1px solid transparent}
+.pill .dot{width:6px;height:6px}
+.trig{background:var(--hov);border-color:var(--line)}
+.late{color:var(--or);font-weight:600}
+.okd{color:var(--mute)}
+.ext{color:var(--mute);text-decoration:none}.ext:hover{color:var(--ink)}
+.empty{padding:40px;text-align:center;color:var(--mute)}
+.drawer{position:fixed;top:0;right:0;height:100%;width:min(460px,100%);background:var(--bg);border-left:1px solid var(--line);box-shadow:-12px 0 32px rgba(0,0,0,.08);transform:translateX(100%);display:flex;flex-direction:column;z-index:20}
+.drawer.on{transform:none}
+@media(prefers-reduced-motion:no-preference){.drawer{transition:transform .22s ease}}
+.dh{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.dh h2{font-size:17px;margin:0;font-weight:600}
+.db{padding:16px 18px;overflow-y:auto;flex:1}
+.kv{display:grid;grid-template-columns:120px minmax(0,1fr);gap:10px 12px;font-size:14px;margin-bottom:18px}
+.kv dt{color:var(--mute)}.kv dd{margin:0}
+.kv select,.kv input,form.add input,form.add select{font:14px Inter,sans-serif;border:1px solid var(--line);border-radius:7px;background:var(--bg);color:var(--ink);padding:5px 8px;min-height:32px}
+.lab{font-size:13px;color:var(--mute);margin:0 0 6px;font-weight:500}
+.msg{white-space:pre-wrap;border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:14px;line-height:1.55;margin:0 0 10px;background:var(--side)}
+section.pg{padding:28px 24px;border-top:1px solid var(--line);max-width:1100px}
+section.pg h2{font-size:17px;margin:0 0 4px;font-weight:600}
+section.pg>p.d{color:var(--mute);margin:0 0 14px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.55 ui-monospace,Menlo,monospace;border:1px solid var(--line);background:var(--side);border-radius:8px;padding:12px;margin:10px 0}
+ol{padding-left:20px;margin:6px 0}li{margin:4px 0}
+.et{width:100%;border-collapse:collapse;min-width:0;border:1px solid var(--line);border-radius:10px}
+.et td,.et th{white-space:normal;max-width:none;cursor:auto;font-size:14px;vertical-align:top}
+.et tbody tr{cursor:auto}
+form.add{display:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:14px 24px;border-top:1px solid var(--line);background:var(--side)}
+form.add.on{display:grid}
+form.add label{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:500}
+form.add .full{grid-column:1/-1}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--pri);color:var(--prit);padding:8px 14px;border-radius:8px;font-size:14px;opacity:0;pointer-events:none;z-index:30}
+.toast.on{opacity:1}
+.mtop{display:none}
+@media(max-width:860px){
+.app{grid-template-columns:minmax(0,1fr)}
+aside{display:none}
+.mtop{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);font-weight:600}
+.hd,.tabs,.tools,.pipe,section.pg,form.add{padding-left:16px;padding-right:16px}
+.two{grid-template-columns:minmax(0,1fr)}
+form.add{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:640px){
+.grid{border:0;padding:0 16px}
+table{min-width:0}
+.grid thead{display:none}
+.grid table,.grid tbody,.grid tr,.grid td{display:block}
+.grid tr{border:1px solid var(--line);border-radius:10px;margin-bottom:10px;padding:6px 0}
+.grid td{border:0;padding:5px 12px;white-space:normal;max-width:none;display:flex;justify-content:space-between;gap:12px}
+.grid td::before{content:attr(data-l);color:var(--mute);font-size:13px}
+.grid td.n{display:none}
+.grid td.c1::before{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <div class="ws"><div class="logo">V</div><div><b>Outbound</b><span>Volopay assignment</span></div></div>
+  <a class="nav on" href="#accounts"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg>Accounts<em id="navc"></em></a>
+  <a class="nav" href="#replies"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg>Reply library</a>
+  <a class="nav" href="#rerun"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg>Run it again</a>
+  <div class="sh">Saved views</div>
+  <a class="nav" href="#accounts" data-go="due"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Follow-up due<em id="navd"></em></a>
+  <a class="nav" href="#accounts" data-go="agency"><svg viewBox="0 0 24 24"><path d="M4 20V8l8-4 8 4v12M9 20v-6h6v6"/></svg>Agencies</a>
+  <div class="foot">Built with Claude for a growth assignment. Not an official Volopay tool. No message has been sent.</div>
+</aside>
+<main id="accounts">
+  <div class="mtop"><div class="logo">V</div>Outbound</div>
+  <div class="hd">
+    <h1>Accounts</h1><span class="count" id="cnt"></span>
+    <span class="sp"></span>
+    <button class="b" id="csv">Export CSV</button>
+    <button class="b p" id="addb">+ Add company</button>
+  </div>
+  <form class="add" id="add">
+    <label class="full">Company name<input id="a-co" required placeholder="e.g. Rebel Foods" autocomplete="off"></label>
+    <div class="full" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="b p" type="submit" id="a-go">Find details</button><span class="tc" id="a-st">Claude fills the trigger, finance person, why now, channel and source. Check the source before sending.</span></div>
+  </form>
+  <div class="tabs" role="tablist" id="tabs"></div>
+  <div class="tools">
+    <label class="search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--mute)"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input type="search" id="q" placeholder="Search company or person" aria-label="Search"></label>
+    <span class="sp"></span><span class="tc">Sorted by trigger strength</span>
+  </div>
+  <div class="pipe"><div class="seg" id="seg"></div><div class="leg" id="leg"></div></div>
+  <div class="grid"><table>
+    <thead><tr><th></th><th>Company</th><th>Trigger</th><th>Finance person</th><th>Status</th><th>Channel</th><th>Sent</th><th>Follow-up</th><th>Source</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+  <section class="pg" id="replies">
+    <h2>Reply library</h2><p class="d">Saved replies for the two moments that decide a deal.</p>
+    <div class="two">
+      <div class="card"><p class="lab">Follow-up, day 5 (example; every record has its own)</p><div class="msg" id="fu"></div><button class="b" data-copy="fu">Copy</button></div>
+      <div class="card"><p class="lab">Objection: "We already use bank cards and Tally. We are fine."</p><div class="msg" id="obj"></div><button class="b" data-copy="obj">Copy</button></div>
+    </div>
+  </section>
+  <section class="pg" id="rerun">
+    <h2>Run it again next month</h2><p class="d">Skill: volopay-trigger-finder. About 30 minutes a run.</p>
+    <div class="two">
+      <div class="card"><ol>
+        <li>Open Claude with web search on and run the skill.</li>
+        <li>Type a company name in "+ Add company"; Claude fills the rest. Check each source.</li>
+        <li>Check every source opens and is under six months old.</li>
+        <li>Open a record, copy the brief, draft with Claude, send, set status.</li>
+      </ol></div>
+      <div class="card"><p class="lab">Prompt</p><pre id="prompt">Find 15 Indian companies (20 to 700 staff, seed to Series C, or IPO-bound) that raised money, filed a DRHP or announced an expansion in the last 30 days.
+For each, open the source page and return: company, what happened (with date and use of funds), finance person (CFO, finance head or controller; else founder marked "to confirm"), why now (one line: event, then the spend it creates), source link.
+Rules: only sources under 6 months old; drop listed companies; flag anything you could not verify; never infer a name from a search snippet.</pre><button class="b" data-copy="prompt">Copy prompt</button></div>
+    </div>
+  </section>
+</main>
+</div>
+<div class="drawer" id="dr" role="dialog" aria-modal="false" aria-labelledby="dt">
+  <div class="dh"><div class="fav" id="dfav"></div><h2 id="dt"></h2><span class="sp"></span><button class="b" id="dx" aria-label="Close">Close</button></div>
+  <div class="db" id="dbody"></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const ACC=[
+{id:'atomberg',co:'Atomberg',ev:'RHP planned Dec 2026. Auditors flagged a ₹2.01 Cr vendor-payment fraud (payments processed without adequate documents)',p:'Manish Kumar Bansal, CFO',why:'Before listing, every vendor payment needs an approver and an invoice attached. That is the control that failed.',src:'https://www.multibagg.ai/market-pulse/articles/ipo/atomberg-auditors-flag-fraud-gaps-rhp-cmxcxhj3c00016kmwyplotvkg',ch:'Email',draft:`Subject: Vendor payment approvals before listing
+
+Manish,
+
+Atomberg's offer documents note auditor observations on vendor payments processed without adequate documents, and on audit trails.
+
+Volopay puts an approver and an attached invoice on every vendor payment before money moves, and logs every change, synced to your accounting system.
+
+Worth 15 minutes to see whether it closes that gap before the RHP?
+
+[Name], Volopay`},
+{id:'boba',co:'Boba Bhai',ev:'$18M Series B, Nov 2026. 120 outlets now, 250 to 300 in 12 months, 3 new cities',p:'Kishore SM, Group CFO',why:'Several new outlets a week, each needing its own spend limit and local vendors from day one.',src:'https://www.restaurantindia.in/news/boba-bhai-raises-18-million-targets-300-outlets-in-next-12-months.n17694',ch:'LinkedIn',draft:`Kishore, Boba Bhai is going from 120 to 300 outlets in a year, so a new set of local vendors and petty cash lands every few days.
+Volopay gives each outlet its own card and limit on opening day, tagged by outlet and brand in Tally.
+Open to 15 minutes next week?`},
+{id:'curefoods',co:'Curefoods (Krispy Kreme)',ev:'₹125 Cr debt, Dec 8 2026, for new stores at airports, multiplexes and theatres. IPO on hold since June 2026',p:'G S Bhaskar, CFO',why:'Each kiosk brings a new landlord, deposit and local suppliers; controls must be in place before the IPO restarts.',src:'https://indianstartupnews.com/funding/curefoods-raises-rs-125-crore-in-debt-from-blacksoil-to-take-krispy-kreme-to-airports-and-theatres-12877186',ch:'Email',draft:`Subject: Spend controls for the new Krispy Kreme kiosks
+
+Mr Bhaskar,
+
+The BlackSoil funding takes Krispy Kreme into airports, multiplexes and theatres. Each kiosk adds a landlord deposit, local suppliers and staff spend in a new city.
+
+Volopay issues a card per kiosk with limits you set, collects the GST invoice for every swipe, and syncs it to your books. Each store's numbers stay clean before the IPO restarts.
+
+Could we take 15 minutes this month?
+
+[Name], Volopay`},
+{id:'giva',co:'GIVA',ev:'₹975 Cr round led by Multiples PE, Nov 3 2026. About 425 stores, 160 more in FY27, plants in Jaipur and Mumbai',p:'Ishendra Agarwal, CEO (finance head to confirm)',why:'160 store fit-outs plus plant capex land on finance in the same year.',src:'https://inc42.com/buzz/giva-raises-₹975-cr-led-by-multiples-pe-eyes-160-new-stores-in-fy27/',ch:'LinkedIn',draft:`Ishendra, 160 new stores in FY27 plus plants in Jaipur and Mumbai means fit-out vendors and site spend landing on finance at once.
+Volopay gives every store and site its own card and approval chain, synced to your books.
+Who on your finance team should I show this to?`},
+{id:'henfruit',co:'Henfruit',ev:'$15M Series A, Nov 19 2026, first outside money after 12 bootstrapped years. 300+ staff, 15 cities',p:'Tarun Gupta, founder (finance head to confirm)',why:'New investors want board-level spend reporting while distribution adds field sales spend.',src:'https://agrospectrumindia.com/news/9/35167/henfruit-raises-15-mn-in-series-a-funding-to-scale-branded-egg-business-across-india.html',ch:'Email',draft:`Subject: Spend reporting after your first outside round
+
+Tarun,
+
+After 12 bootstrapped years, Henfruit's Series A brings investor reporting and new distribution at the same time.
+
+Volopay gives each city team its own cards and budget, with approvals and receipts in one place and a Tally sync. Monthly spend by city becomes one report.
+
+Worth 15 minutes before your next investor update?
+
+[Name], Volopay`},
+{id:'burma',co:'Burma Burma (Hunger Pangs)',ev:'DRHP filed Oct 2026 for a ₹150 Cr fresh issue',p:'Vishnu Kumar Agarwal, CFO',why:'Pre-listing audits test controls across every outlet.',src:'https://inc42.com/buzz/burma-burma-drhp-a-look-at-shareholding-pattern-key-executives/',ch:'Email'},
+{id:'farmart',co:'FarMart',ev:'$35M Series C, Dec 3 2026. Scaling food brands through manufacturing partners across 21 states',p:'Alekh Sanghera, co-founder (finance head to confirm)',why:'New manufacturing and logistics partners mean vendor payments at volume.',src:'https://entrackr.com/news/agrifood-services-platform-farmart-raises-35-mn-in-series-c-round-12860927',ch:'Email'},
+{id:'ripik',co:'Ripik.ai',ev:'$14M Series B, Nov 30 2026. International expansion; hiring a Director of Finance (CA)',p:'Pinak Dattaray, founder',why:'Going abroad adds USD vendors and plant-site travel; the new finance director will choose the stack.',src:'https://yourstory.com/2026/11/physical-ai-startup-ripikai-raises-14-million-led-by-gaja-capital',ch:'LinkedIn'},
+{id:'ambak',co:'Ambak',ev:'$15M Series A, Dec 1 2026. Two new loan verticals; 5 more cities on top of 13',p:'Rameshwar Gupta, co-founder (finance head to confirm)',why:'New verticals mean new teams with their own budgets.',src:'https://inc42.com/?p=582832',ch:'LinkedIn'},
+{id:'swish',co:'Swish',ev:'Extended Series B of about $24M led by Bertelsmann India, Sep 2026. Hiring a Head of Business Finance',p:'Aniket Shah, co-founder and CEO',why:'Dark kitchens carry daily supplier spend, and a finance head hire means the stack is being chosen.',src:'https://techloy.com/asia-startup-funding-week-37-2026',ch:'LinkedIn'},
+{id:'oolka',co:'Oolka',ev:'$45M Series B, Dec 2026, Bessemer-led',p:'Utkrishta Kumar, CEO (finance head to confirm)',why:'An AI product pays for models and cloud in USD, where forex markup and card limits bite.',src:'https://techstartups.com/2026/12/10/startup-funding-news-today-december-10-2026-amca-astrocade-exa-giga-energy-oolka-latentworlds-more',ch:'Email'},
+{id:'coc',co:'Clinics On Cloud',ev:'$12.5M Series A, Nov 2026. UAE as global hub, then Africa, US and Southeast Asia',p:'Abhay Agarwal, founder and CEO',why:'A new overseas entity means multi-currency vendor payments. Check Volopay UAE coverage first.',src:'https://yourstory.com/2026/11/clinics-on-cloud-raises-125m-expand-microclinic-network',ch:'Email'},
+{id:'trackk',co:'Trackk',ev:'$8M Series A led by Z47, Dec 2026',p:'Founder (to confirm)',why:'Growth spend on ads and creators after a fresh round.',src:'https://yourstory.com/2026/12/gen-z-investing-platform-trackk-raises-series-a-led-by-z47',ch:'LinkedIn'},
+{id:'sw',co:'SW Network',tag:'Agency',ev:'Won Garden Vareli performance marketing mandate, Aug 2026',p:'Raghav Bagai, co-founder',why:'A new client means a new ad account to fund and rebill.',src:'https://www.exchange4media.com/marketing-news/sw-network-wins-garden-varelis-performance-marketing-mandate-157577.html',ch:'LinkedIn'},
+{id:'buzz',co:'Buzzlab',tag:'Agency',ev:'Hiring a senior performance marketer, Nov 23 2026',p:'Sindhu Biswal, co-founder',why:'A growing ad team for brands like Acko and Wakefit means more client ad accounts.',src:'https://cutshort.io/job/Senior-Performance-Marketer-Bengaluru-Bangalore-Buzzlab-B1iTdJm7',ch:'LinkedIn'}
+];
+const FU=`Kishore, one concrete offer: we set up cards for your next 10 outlets as a 30-day pilot, with no change to your bank or Tally.
+You compare those 10 with the rest at month end. Worth a look?`;
+const OBJ=`Makes sense, and keep both. Volopay doesn't replace Tally, it feeds it.
+
+The gap is the step before Tally: who approved a swipe, which outlet it was for, and whether the GST invoice came back. Without that invoice the input credit on the spend is lost, and on bank cards it gets chased by hand at month end.
+
+If your team closes outlet spend in under 3 days with every invoice attached, you're right and I'll leave it. If not, can we run your next 10 outlets on Volopay for 30 days, with nothing changed in your bank or Tally?`;
+const TRIG={atomberg:'IPO: RHP',boba:'Series B',curefoods:'Debt round',giva:'₹975 Cr round',henfruit:'Series A',burma:'DRHP',farmart:'Series C',ripik:'Series B',ambak:'Series A',swish:'Series B',oolka:'Series B',coc:'Series A',trackk:'Series A',sw:'New client',buzz:'Team growth'};
+
+const FUS={
+atomberg:`Manish, one concrete offer before the RHP: we route your next month of vendor payments through Volopay as a pilot, every payment with an approver and invoice attached.
+Nothing changes in your bank or Tally. Worth 15 minutes?`,
+boba:`Kishore, one concrete offer: we set up cards for your next 10 outlets as a 30-day pilot, with no change to your bank or Tally.
+You compare those 10 with the rest at month end. Worth a look?`,
+curefoods:`Mr Bhaskar, a small test: we set up cards for the first 5 new Krispy Kreme kiosks for 30 days, each with its own limit and GST invoice capture.
+Your bank and books stay as they are. Open to it?`,
+giva:`Ishendra, one offer: we run spend for the next 10 store fit-outs on Volopay for 30 days, each store with its own card and approval chain.
+Who on your finance team should own the test?`,
+henfruit:`Tarun, one offer for your next investor update: we run two city teams on Volopay for 30 days and hand you spend by city in one report.
+No change to your bank or Tally. Worth 15 minutes?`,
+burma:`Vishnu, one offer while the DRHP is under review: we run 5 outlets on Volopay for 30 days, every spend approved and invoiced before it hits the books.
+Your auditors see the trail at month end. Worth a look?`,
+farmart:`Alekh, one offer: we route payments to your next 3 manufacturing partners through Volopay for 30 days, with approvals and invoices on each.
+Who in finance should see this?`,
+ripik:`Pinak, before your new finance director picks a stack: a 30-day pilot on USD vendor and plant-travel spend, with multi-currency cards and approvals.
+Worth 15 minutes with them?`,
+ambak:`Rameshwar, one offer: we give your two new loan verticals their own cards and budgets on Volopay for 30 days.
+You see each vertical's spend live. Who should own the test?`,
+swish:`Aniket, before the Head of Business Finance picks a stack: a 30-day pilot on daily supplier spend for 3 dark kitchens, with approvals and invoices.
+Worth 15 minutes?`,
+oolka:`Utkrishta, one offer: move your model and cloud bills to a Volopay USD card for 30 days and compare the forex cost with your current card.
+Who in finance should run it?`,
+coc:`Abhay, one offer as you set up the UAE hub: a 30-day pilot on cross-border vendor payments with multi-currency wallets and approvals.
+Worth 15 minutes?`,
+trackk:`Following up with one offer: we put your ad and creator spend on Volopay cards for 30 days, each campaign with its own limit.
+Who in finance should see this?`,
+sw:`Raghav, one offer: fund the Garden Vareli ad account from a Volopay card for 30 days, with every top-up tagged to the client for rebilling.
+Worth a look?`,
+buzz:`Sindhu, one offer: put 3 client ad accounts on Volopay cards for 30 days, each tagged to its client so rebilling takes minutes.
+Worth 15 minutes?`};
+const fuFor=a=>a.fu||FUS[a.id]||`${pname(a).split(' ')[0]}, one concrete offer: a 30-day Volopay pilot on the spend from your ${a.trig||'latest move'}, with approvals and invoices on every payment.
+No change to your bank or Tally. Worth 15 minutes?`;
+const SC={Researched:'#a1a1aa',Drafted:'#3b82f6',Sent:'#f59e0b',Replied:'#10b981',Meeting:'#059669','Not a fit':'#ef4444'};
+const HUES=['#2563eb','#db2777','#0891b2','#7c3aed','#ca8a04','#16a34a','#ea580c','#0f766e','#9333ea','#be123c','#4f46e5','#0d9488','#c2410c','#1d4ed8','#a21caf'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let st={},extra=[];
+try{st=JSON.parse(localStorage.getItem('vot-st')||'{}');extra=JSON.parse(localStorage.getItem('vot-extra')||'[]')}catch(e){}
+const save=()=>{try{localStorage.setItem('vot-st',JSON.stringify(st));localStorage.setItem('vot-extra',JSON.stringify(extra))}catch(e){}};
+const all=()=>ACC.concat(extra);
+const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const fmt=d=>d.toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const get=a=>st[a.id]||{s:a.draft?'Drafted':'Researched',sent:''};
+const trig=a=>a.trig||TRIG[a.id]||'';
+const ini=s=>String(s).replace(/\(.*?\)/g,'').replace(/[^A-Za-z ]/g,' ').split(' ').filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+const hue=a=>HUES[all().indexOf(a)%HUES.length];
+const pname=a=>a.p.split(',')[0];
+function due(a){const g=get(a);if(g.s!=='Sent'||!g.sent)return null;const d=parse(g.sent);d.setDate(d.getDate()+5);return d}
+const isDue=a=>{const d=due(a);return d&&d<=today()};
+function brief(a){return `Draft a first-touch ${a.ch} message to ${a.p} at ${a.co}. Event: ${a.ev}. Why now: ${a.why} Rules: 3 lines on LinkedIn or under 90 words by email; no congratulations or warm-up; name their event, the spend it creates and one Volopay control that fixes it; one clear ask.`}
+const VIEWS=[['all','All accounts',()=>true],['due','Follow-up due',isDue],['drafted','Drafted',a=>get(a).s==='Drafted'],['sent','Sent',a=>get(a).s==='Sent'],['replied','Replied',a=>['Replied','Meeting'].includes(get(a).s)],['agency','Agencies',a=>a.tag==='Agency']];
+let view='all',open=null;
+const pill=s=>`<span class="pill" style="background:color-mix(in srgb,${SC[s]} 14%,transparent);color:color-mix(in srgb,${SC[s]} 70%,var(--ink))"><span class="dot" style="background:${SC[s]}"></span>${esc(s)}</span>`;
+function render(){
+  const q=$('q').value.trim().toLowerCase();
+  const f=VIEWS.find(v=>v[0]===view)[2];
+  const A=all();
+  $('tabs').innerHTML=VIEWS.map(([k,l,fn])=>`<button class="tab" role="tab" data-v="${k}" aria-selected="${k===view}">${l}<i>${A.filter(fn).length}</i></button>`).join('');
+  const list=A.filter(a=>f(a)&&(!q||(a.co+' '+a.p).toLowerCase().includes(q)));
+  $('cnt').textContent=A.length;$('navc').textContent=A.length;
+  const dn=A.filter(isDue).length;$('navd').textContent=dn||'';
+  $('rows').innerHTML=list.length?list.map(a=>{
+    const g=get(a),d=due(a),late=isDue(a);
+    return `<tr data-id="${esc(a.id)}" class="${open===a.id?'sel':''}">
+<td class="n">${A.indexOf(a)+1}</td>
+<td data-l="Company" class="c1"><div class="cn"><span class="fav" style="background:${hue(a)}">${esc(ini(a.co))}</span>${esc(a.co)}</div></td>
+<td data-l="Trigger"><span class="pill trig">${esc(trig(a))}</span></td>
+<td data-l="Finance person"><div class="per"><span class="ava">${esc(ini(pname(a)))}</span>${esc(pname(a))}</div></td>
+<td data-l="Status">${pill(g.s)}</td>
+<td data-l="Channel" class="tc">${esc(a.ch)}</td>
+<td data-l="Sent" class="tc">${g.sent?fmt(parse(g.sent)):'–'}</td>
+<td data-l="Follow-up">${d?`<span class="${late?'late':'okd'}">${late?'Due ':''}${fmt(d)}</span>`:'<span class="tc">–</span>'}</td>
+<td data-l="Source">${a.src?`<a class="ext" href="${esc(a.src)}" target="_blank" rel="noopener">Open ↗</a>`:'<span class="late">Find source</span>'}</td></tr>`}).join(''):`<tr><td colspan="9" class="empty">No accounts in this view.</td></tr>`;
+  const G=A.map(a=>get(a).s);
+  const order=['Researched','Drafted','Sent','Replied','Meeting','Not a fit'];
+  const c=order.map(s=>[s,G.filter(x=>x===s).length]);
+  $('seg').innerHTML=c.filter(x=>x[1]).map(([s,n])=>`<i style="width:${n/A.length*100}%;background:${SC[s]}" title="${s}: ${n}"></i>`).join('');
+  const sent=G.filter(s=>['Sent','Replied','Meeting','Not a fit'].includes(s)).length,rep=G.filter(s=>s==='Replied'||s==='Meeting').length;
+  $('leg').innerHTML=c.map(([s,n])=>`<span><span class="dot" style="background:${SC[s]}"></span>${s} <b>${n}</b></span>`).join('')+`<span>Reply rate <b>${sent?Math.round(rep/sent*100):0}%</b></span>`+(dn?`<span class="late">${dn} follow-up${dn>1?'s':''} due</span>`:'');
+  if(open)drawer(open);
+}
+function drawer(id){
+  const a=all().find(x=>x.id===id);if(!a)return;
+  const g=get(a),d=due(a);
+  $('dfav').style.background=hue(a);$('dfav').textContent=ini(a.co);$('dt').textContent=a.co;
+  $('dbody').innerHTML=`<dl class="kv">
+<dt>Trigger</dt><dd><span class="pill trig">${esc(trig(a))}</span>${a.tag?` <span class="pill trig">${esc(a.tag)}</span>`:''}</dd>
+<dt>What happened</dt><dd>${esc(a.ev)}</dd>
+<dt>Why now</dt><dd>${esc(a.why)}</dd>
+<dt>Finance person</dt><dd>${esc(a.p)}</dd>
+<dt>Channel</dt><dd>${esc(a.ch)}</dd>
+<dt>Status</dt><dd><select id="d-s" aria-label="Status">${Object.keys(SC).map(s=>`<option${s===g.s?' selected':''}>${s}</option>`).join('')}</select></dd>
+<dt>Sent on</dt><dd><input type="date" id="d-d" value="${esc(g.sent)}" aria-label="Date sent"></dd>
+<dt>Follow-up</dt><dd>${d?`<span class="${isDue(a)?'late':''}">${fmt(d)}</span>`:'<span class="tc">Five days after sending</span>'}</dd>
+<dt>Source</dt><dd>${a.src?`<a class="ext" href="${esc(a.src)}" target="_blank" rel="noopener">Open source ↗</a>`:'<span class="late">No source yet: find one before sending</span>'}</dd>${a.note?`<dt>To verify</dt><dd>${esc(a.note)}</dd>`:''}</dl>
+<p class="lab">${a.draft?'First-touch draft':'Brief to draft with Claude'}</p><div class="msg">${esc(a.draft||brief(a))}</div>
+<button class="b p" id="d-c">${a.draft?'Copy draft':'Copy brief'}</button>
+<p class="lab" style="margin-top:20px">Follow-up, day 5${d?` (${isDue(a)?'due ':''}${fmt(d)})`:''}</p><div class="msg">${esc(fuFor(a))}</div>
+<button class="b" id="d-f">Copy follow-up</button>`;
+  $('d-s').onchange=e=>{const n={...get(a),s:e.target.value};if(n.s==='Sent'&&!n.sent)n.sent=iso(today());st[a.id]=n;save();render()};
+  $('d-d').onchange=e=>{st[a.id]={...get(a),sent:e.target.value};save();render()};
+  $('d-c').onclick=()=>copy(a.draft||brief(a));$('d-f').onclick=()=>copy(fuFor(a));
+  $('dr').classList.add('on');
+}
+function shut(){open=null;$('dr').classList.remove('on');render()}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),1500)}
+async function copy(t){try{await navigator.clipboard.writeText(t);toast('Copied')}catch(e){toast('Copy blocked: select the text instead')}}
+$('rows').addEventListener('click',e=>{if(e.target.closest('a'))return;const tr=e.target.closest('tr[data-id]');if(tr){open=tr.dataset.id;render()}});
+$('tabs').addEventListener('click',e=>{const t=e.target.closest('[data-v]');if(t){view=t.dataset.v;render()}});
+document.querySelectorAll('[data-go]').forEach(n=>n.addEventListener('click',()=>{view=n.dataset.go;render()}));
+$('dx').onclick=shut;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open)shut()});
+$('q').addEventListener('input',render);
+document.querySelectorAll('[data-copy]').forEach(b=>b.addEventListener('click',()=>copy($(b.dataset.copy).textContent)));
+$('addb').onclick=()=>{$('add').classList.toggle('on');if($('add').classList.contains('on'))$('a-co').focus()};
+$('csv').onclick=()=>{
+  const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const rows=[['Company','Trigger','What happened','Finance person','Why now','Source','Channel','Status','Sent','Follow-up due']].concat(all().map(a=>{const g=get(a),d=due(a);return[a.co,trig(a),a.ev,a.p,a.why,a.src,a.ch,g.s,g.sent,d?iso(d):'']}));
+  copy(rows.map(r=>r.map(q).join(',')).join('\n'))};
+let SAMPLE=null;(async()=>{try{SAMPLE=await window.claude?.use?.("sample")}catch(e){}if(!SAMPLE){$('addb').style.display='none'}})();
+const PROMPT=co=>`You research Indian companies for a Volopay (corporate cards, spend approvals, Tally sync) outbound list. Today is ${iso(today())}.
+Company: "${co}".
+Return JSON only, no prose: {"co": official company name, "trig": 1 to 3 word trigger label such as "Series B", "DRHP", "New outlets", "No trigger found", "ev": the most recent funding round, DRHP, expansion or finance-head hire with month and year and use of funds, "p": CFO or finance head as "Name, Title"; if not known, the founder as "Name, CEO (finance head to confirm)"; if not known, "To confirm", "ch": "Email" for CFOs and finance heads, "LinkedIn" for founders, "why": one line, the event then the spend it creates for this company, "src": an https URL of a real article about the event, or "" if you are not sure it exists, "fresh": true only if the event is within the last 6 months, "note": what to verify, "fu": a day-5 follow-up of 2 short lines to that person: one concrete 30-day pilot offer tied to the event, no change to their bank or Tally, one clear ask; no greeting or "just checking in"}.
+Rules: never invent a name, number or URL. If unsure, say "To confirm". Name the specific event, never generic lines like "growing team".`;
+$('add').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const co=$('a-co').value.trim();if(!co||!SAMPLE)return;
+  $('a-go').disabled=true;$('a-st').textContent='Researching '+co+'...';
+  try{
+    const r=await SAMPLE.json(PROMPT(co),{modelTier:'complex'});
+    const str=v=>typeof v==='string'?v.trim():'';
+    const src=str(r.src).startsWith('https://')?str(r.src):'';
+    const row={id:'x'+Date.now(),co:str(r.co)||co,trig:str(r.trig)||'To confirm',ev:str(r.ev)||'To confirm',p:str(r.p)||'To confirm',ch:str(r.ch)==='Email'?'Email':'LinkedIn',why:str(r.why)||'To confirm',src,tag:r.fresh===false?'Older than 6 months':'Check source',note:str(r.note),fu:str(r.fu)};
+    extra.push(row);save();e.target.reset();e.target.classList.remove('on');open=row.id;render();toast('Added '+row.co);
+    $('a-st').textContent='Claude fills the trigger, finance person, why now, channel and source. Check the source before sending.';
+  }catch(err){
+    $('a-st').textContent=err&&err.code==='rate_limited'?'Too many lookups. Try again in a minute.':err&&err.code==='not_granted'?'Claude lookups are off for this page.':'Lookup failed. Try again.';
+  }finally{$('a-go').disabled=false}
+});
+$('fu').textContent=FU;$('obj').textContent=OBJ;
+render();
+}
+</script>
+</body>
+</html>
