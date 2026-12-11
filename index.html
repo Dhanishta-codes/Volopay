@@ -372,17 +372,19 @@ $('csv').onclick=()=>{
   const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
   const rows=[['Company','Trigger','What happened','Finance person','Why now','Source','Channel','Status','Sent','Follow-up due']].concat(all().map(a=>{const g=get(a),d=due(a);return[a.co,trig(a),a.ev,a.p,a.why,a.src,a.ch,g.s,g.sent,d?iso(d):'']}));
   copy(rows.map(r=>r.map(q).join(',')).join('\n'))};
-let SAMPLE=null;(async()=>{try{SAMPLE=await window.claude?.use?.("sample")}catch(e){}if(!SAMPLE){$('addb').style.display='none'}})();
+let SAMPLE=null;const getS=async()=>{if(!SAMPLE){try{SAMPLE=await window.claude?.use?.("sample")}catch(e){}}return SAMPLE};getS();
 const PROMPT=co=>`You research Indian companies for a Volopay (corporate cards, spend approvals, Tally sync) outbound list. Today is ${iso(today())}.
 Company: "${co}".
 Return JSON only, no prose: {"co": official company name, "trig": 1 to 3 word trigger label such as "Series B", "DRHP", "New outlets", "No trigger found", "ev": the most recent funding round, DRHP, expansion or finance-head hire with month and year and use of funds, "p": CFO or finance head as "Name, Title"; if not known, the founder as "Name, CEO (finance head to confirm)"; if not known, "To confirm", "ch": "Email" for CFOs and finance heads, "LinkedIn" for founders, "why": one line, the event then the spend it creates for this company, "src": an https URL of a real article about the event, or "" if you are not sure it exists, "fresh": true only if the event is within the last 6 months, "note": what to verify, "fu": a day-5 follow-up of 2 short lines to that person: one concrete 30-day pilot offer tied to the event, no change to their bank or Tally, one clear ask; no greeting or "just checking in"}.
 Rules: never invent a name, number or URL. If unsure, say "To confirm". Name the specific event, never generic lines like "growing team".`;
 $('add').addEventListener('submit',async e=>{
   e.preventDefault();
-  const co=$('a-co').value.trim();if(!co||!SAMPLE)return;
+  const co=$('a-co').value.trim();if(!co)return;
   $('a-go').disabled=true;$('a-st').textContent='Researching '+co+'...';
+  const S=await Promise.race([getS(),new Promise(r=>setTimeout(()=>r(null),8000))]);
+  if(!S){const row={id:'x'+Date.now(),co,trig:'To confirm',ev:'To confirm',p:'To confirm',ch:'LinkedIn',why:'To confirm',src:'',tag:'Check source',note:'Auto-fill needs the live link on claude.ai. Use the brief below with Claude to fill this row.'};extra.push(row);save();e.target.reset();e.target.classList.remove('on');open=row.id;render();$('a-go').disabled=false;$('a-st').textContent='Added without auto-fill: Claude lookups run only on the live link.';return}
   try{
-    const r=await SAMPLE.json(PROMPT(co),{modelTier:'complex'});
+    const r=await S.json(PROMPT(co),{modelTier:'complex'});
     const str=v=>typeof v==='string'?v.trim():'';
     const src=str(r.src).startsWith('https://')?str(r.src):'';
     const row={id:'x'+Date.now(),co:str(r.co)||co,trig:str(r.trig)||'To confirm',ev:str(r.ev)||'To confirm',p:str(r.p)||'To confirm',ch:str(r.ch)==='Email'?'Email':'LinkedIn',why:str(r.why)||'To confirm',src,tag:r.fresh===false?'Older than 6 months':'Check source',note:str(r.note),fu:str(r.fu)};
